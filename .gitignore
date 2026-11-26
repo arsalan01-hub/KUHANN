@@ -1,0 +1,4 @@
+# Uploaded marketplace images (runtime data, not source)
+public/uploads/*
+!public/uploads/.htaccess
+!public/uploads/.gitkeep
