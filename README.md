@@ -140,7 +140,38 @@ public/
   index.php            front controller
   assets/              CSS, JS, SVG artwork
   uploads/             runtime image uploads (gitignored)
+tests/
+  bootstrap.php        PHPUnit bootstrap (disposable test database)
+  Support/             HTTP client, test server, base test case
+  Integration/         end-to-end listing lifecycle tests
+  fixtures/            sample image used by the upload test
+composer.json          dev tooling (PHPUnit)
 ```
+
+---
+
+## Testing
+
+The integration suite runs the real application over HTTP against a disposable
+MySQL database. PHPUnit starts PHP's built-in server on `127.0.0.1:8099`, the
+bootstrap applies `bin/migrate.php`, seeds reference data with `bin/seed.php`,
+and the tests then drive the marketplace through the same routes and forms a
+browser uses — including real session cookies, CSRF tokens and multipart uploads.
+
+```bash
+composer install
+
+# One-time: a disposable database the application user may write to.
+mysql -e "CREATE DATABASE kuhhan_test; GRANT ALL PRIVILEGES ON kuhhan_test.* TO 'kuhhan'@'%';"
+
+TEST_DB_NAME=kuhhan_test vendor/bin/phpunit
+```
+
+`TEST_DB_NAME` defaults to `kuhhan_test`; the bootstrap refuses to run when it
+matches the application database (`DB_NAME`). Connection settings come from the
+existing `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD` variables. Each test
+creates its own seller/admin accounts and listing, and removes them — including
+uploaded files — when it finishes.
 
 ---
 
