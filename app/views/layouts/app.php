@@ -21,13 +21,13 @@ $ogType = $ogType ?? 'website';
     <?php if ($ogImage): ?><meta property="og:image" content="<?= e($ogImage) ?>"><?php endif; ?>
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
     <?php require APP_PATH . '/views/partials/header.php'; ?>
     <?php require APP_PATH . '/views/partials/flash.php'; ?>
     <main id="main"><?= $content ?></main>
     <?php require APP_PATH . '/views/partials/footer.php'; ?>
-    <script src="/assets/js/app.js" defer></script>
+    <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </body>
 </html>

@@ -85,22 +85,42 @@
         });
 
         /* Gallery thumbnails */
-        var galleryMain = document.querySelector('[data-gallery-main]');
-        if (galleryMain) {
-            document.querySelectorAll('[data-gallery-thumb]').forEach(function (thumb) {
+        document.querySelectorAll('[data-gallery-main]').forEach(function (galleryMain) {
+            var mainImage = galleryMain.querySelector('img');
+            var gallery = galleryMain.parentElement;
+            var thumbs = gallery ? gallery.querySelectorAll('[data-gallery-thumb]') : [];
+            if (!mainImage || !thumbs.length) {
+                return;
+            }
+
+            function show(thumb) {
+                var src = thumb.getAttribute('data-full') || '';
+                var thumbImage = thumb.querySelector('img');
+                if (!src && thumbImage) {
+                    src = thumbImage.getAttribute('src') || '';
+                }
+                if (!src) {
+                    return;
+                }
+
+                mainImage.src = src;
+                // Keep the lightbox on the photo that is currently displayed.
+                mainImage.setAttribute('data-lightbox', src);
+
+                thumbs.forEach(function (other) {
+                    var active = other === thumb;
+                    other.classList.toggle('is-active', active);
+                    other.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            }
+
+            thumbs.forEach(function (thumb) {
+                thumb.setAttribute('aria-pressed', thumb.classList.contains('is-active') ? 'true' : 'false');
                 thumb.addEventListener('click', function () {
-                    var src = thumb.getAttribute('data-full') || '';
-                    var img = galleryMain.querySelector('img');
-                    if (img && src) {
-                        img.src = src;
-                    }
-                    document.querySelectorAll('[data-gallery-thumb]').forEach(function (other) {
-                        other.classList.remove('is-active');
-                    });
-                    thumb.classList.add('is-active');
+                    show(thumb);
                 });
             });
-        }
+        });
 
         /* Lightbox */
         var lightbox = document.getElementById('lightbox');

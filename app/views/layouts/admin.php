@@ -10,7 +10,7 @@ $adminUser = current_user();
     <title><?= e($pageTitle) ?></title>
     <meta name="robots" content="noindex">
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/css/app.css">
+    <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 </head>
 <body>
     <header class="site-header">
@@ -37,6 +37,6 @@ $adminUser = current_user();
         <div class="admin-main"><?= $content ?></div>
     </div>
 
-    <script src="/assets/js/app.js" defer></script>
+    <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </body>
 </html>

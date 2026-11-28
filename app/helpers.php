@@ -50,7 +50,11 @@ function url(string $path = '/'): string
 
 function asset(string $path): string
 {
-    return '/assets/' . ltrim($path, '/');
+    $path = ltrim($path, '/');
+    $file = PUBLIC_PATH . '/assets/' . $path;
+    $version = is_file($file) ? filemtime($file) : false;
+
+    return '/assets/' . $path . ($version ? '?v=' . $version : '');
 }
 
 function absolute_url(string $path = '/'): string
