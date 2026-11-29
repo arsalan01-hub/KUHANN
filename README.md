@@ -175,15 +175,58 @@ uploaded files — when it finishes.
 
 ---
 
+## Current environment
+
+The application currently runs as a **development / preview environment** on the Base44
+sandbox, not as a production deployment:
+
+- Apache 2.4 + PHP 8.3 serves `public/` on host port **3000**; MySQL 8 runs as a separate
+  container. Both come from `docker-compose.base44.yml` in the environment configuration
+  repository, with the source bind-mounted so edits apply without rebuilding images.
+- Configuration is read from environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`,
+  `DB_USER`, `DB_PASSWORD`, `SECRET_KEY`, optional `APP_URL`). Secrets supplied through the
+  platform are delivered to `/run/base44/app.env`, outside this repository; no secret values
+  are stored in git.
+- `BASE44_PREVIEW_MODE=1` marks the preview environment and changes two things only: the
+  password-reset link is displayed on screen because no mail transport exists, and the login
+  page lists the sample accounts. With the variable unset the application behaves as in
+  production.
+- The database holds seeded reference data, the development accounts listed above and sample
+  listings only — there is no real inventory or customer data.
+- TLS terminates at the Base44 preview proxy; the application itself serves plain HTTP inside
+  the sandbox. No production proxy, cron/queue worker or backup routine is configured here.
+
 ## Known limitations
 
-- **Email delivery is not configured.** Notifications are internal only. The password-reset
-  flow creates a valid one-time token; in preview mode the link is shown on screen because no
-  mail transport exists. No email is claimed to have been sent.
+### Email delivery is not configured
+
+- **No mail transport exists in this environment.** There are no `mail()` calls, no SMTP
+  settings and no mail provider integration anywhere in the codebase, so no message leaves
+  the application.
+- All notifications — moderation decisions, inquiries, messages and account events — are
+  **internal only**. They are stored and shown in the notification centre and on the relevant
+  dashboard page; nothing is delivered to an email inbox.
+- The password-reset flow still works: requesting a reset creates a one-time token (stored
+  hashed, valid for one hour) and the confirmation message says a link *has been generated*,
+  never that it was sent. In preview mode the link is shown on the forgot-password page so the
+  flow can be completed; in any other environment it would need to be delivered by a transport
+  that does not exist yet.
+- Enabling email is a feature, not a configuration switch: a transport (SMTP credentials or an
+  API-based provider) must be added and wired into the reset and notification code.
+
+### Two-factor authentication is not implemented
+
+- **2FA is unavailable for every role**, including `superadmin`. There is no TOTP secret
+  column, no enrolment flow and no recovery codes in the schema.
+- Accounts are protected by strong password hashing (`password_hash` / `password_verify`),
+  login-attempt lockout, session hardening (`HttpOnly`, `SameSite=Lax`, id regeneration on
+  login) and server-side RBAC enforced by `require_permission()`.
+- Adding 2FA is a feature requiring schema, controller and view changes, not a setting.
+
+### Other
+
 - **No currency conversion.** Prices are stored and displayed in the seller's currency; the
   price filter compares amounts in their own currency. No exchange-rate source is connected.
-- **Two-factor authentication** is not implemented; privileged accounts rely on strong
-  passwords, lockout and server-side authorisation.
 - **No payment processing.** KUHANN is a marketplace; transactions happen between buyer and
   seller outside the platform.
 - Privacy policy and terms are placeholder texts and must be reviewed before production.
