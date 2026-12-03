@@ -51,3 +51,6 @@ jobs:
 
       - name: Run the integration suite
         run: vendor/bin/phpunit
+
+      - name: Check coding standards (PHP_CodeSniffer)
+        run: vendor/bin/phpcs --warning-severity=0

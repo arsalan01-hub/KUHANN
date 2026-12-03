@@ -22,7 +22,8 @@
         <div class="notice notice--info" style="margin-top:18px; display:block;">
             <strong>Preview environment.</strong>
             <p class="small" style="margin:6px 0 0;">
-                Sample accounts created for testing (remove before production):<br>
+                The marketplace database starts empty. Run
+                <code>php bin/seed.php --reference-only</code> to create the development accounts:<br>
                 SuperAdmin <code>admin@kuhann.com</code> &middot; Seller <code>seller@kuhann.com</code> &middot; Buyer <code>buyer@kuhann.com</code>.
                 Passwords are listed in the project README.
             </p>

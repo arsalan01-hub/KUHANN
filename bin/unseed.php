@@ -1,11 +1,13 @@
 <?php
-declare(strict_types=1);
 
 /**
  * Removes the development sample listings created by bin/seed.php.
  * Reference data (countries, categories, brands, permissions, settings) and the
  * documented development accounts are kept.
  */
+
+declare(strict_types=1);
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 $pdo = Database::pdo();

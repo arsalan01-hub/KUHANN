@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /* ---------------------------------------------------------------------------
@@ -568,6 +569,16 @@ function audit(string $action, ?string $entityType = null, ?int $entityId = null
         // audit logging must never break a request
     }
 }
+
+/**
+ * Sends a plain-text email through the configured SMTP relay. Delivery
+ * problems are logged and never break the request.
+ */
+function mail_send(string $to, string $subject, string $body): bool
+{
+    return Mailer::fromConfig()->send($to, $subject, $body);
+}
+
 
 function notify(int $userId, string $type, string $title, string $body = '', string $link = ''): void
 {

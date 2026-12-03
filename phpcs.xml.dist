@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="KUHANN">
+    <description>PSR-12 coding standard for the KUHANN application code.</description>
+
+    <file>app</file>
+    <file>bin</file>
+    <file>tests</file>
+    <file>public/index.php</file>
+
+    <!-- View templates mix HTML and inline PHP and are not PSR-12 code files. -->
+    <exclude-pattern>app/views/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12">
+        <!-- Application classes are global by design: the autoloader maps them directly. -->
+        <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
+    </rule>
+</ruleset>

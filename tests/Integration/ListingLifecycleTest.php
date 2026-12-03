@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Kuhann\Tests\Integration;
@@ -185,56 +186,4 @@ final class ListingLifecycleTest extends IntegrationTestCase
         }
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function draftPayload(string $token, string $title, string $email): array
-    {
-        return [
-            '_token' => $token,
-            'title' => $title,
-            'category_id' => (string) $this->firstId('categories'),
-            'brand_id' => (string) $this->firstId('brands'),
-            'model_id' => '',
-            'production_year' => '2021',
-            'vehicle_condition' => 'used',
-            'mileage' => '480000',
-            'power_hp' => '500',
-            'power_kw' => '368',
-            'engine_capacity' => '12777',
-            'fuel_type' => 'diesel',
-            'gearbox' => 'automatic',
-            'gears' => '12',
-            'euro_class' => 'Euro 6',
-            'axles' => '3',
-            'axle_configuration' => '6x2',
-            'cab_type' => 'Sleeper Cab',
-            'body_type' => 'Tractor unit',
-            'price' => '89500',
-            'currency' => 'EUR',
-            'price_negotiable' => '1',
-            'description' => 'Well maintained tractor unit with full service history and complete export documents.',
-            'notes' => 'Available for inspection in Hamburg.',
-            'country_id' => (string) $this->firstId('countries'),
-            'city' => 'Hamburg',
-            'contact_name' => 'KUHANN Test Seller',
-            'contact_phone' => '+49 40 1234567',
-            'contact_email' => $email,
-        ];
-    }
-
-    private function createDraft(HttpClient $client, string $token, string $email): int
-    {
-        $title = 'KUHANN draft ' . bin2hex(random_bytes(3));
-        $response = $client->post('/dashboard/listings', $this->draftPayload($token, $title, $email));
-
-        $this->assertSame(302, $response->status(), $this->describe($response));
-        $this->assertMatchesRegularExpression(
-            '#^/dashboard/listings/(\d+)/edit$#',
-            (string) $response->location(),
-            $this->describe($response)
-        );
-
-        return (int) preg_replace('#^/dashboard/listings/(\d+)/edit$#', '$1', (string) $response->location());
-    }
 }

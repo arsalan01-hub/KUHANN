@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 final class AccountController
@@ -226,6 +227,20 @@ final class AccountController
             $name . ' sent an inquiry about your listing.',
             '/dashboard/inquiries'
         );
+
+        $stmt = db()->prepare('SELECT email FROM users WHERE id = ?');
+        $stmt->execute([(int) $listing['seller_id']]);
+        $sellerEmail = (string) $stmt->fetchColumn();
+        if ($sellerEmail !== '') {
+            mail_send($sellerEmail, 'New inquiry: ' . $listing['title'], implode("\n", [
+                $name . ' <' . $email . '>' . ($phone !== '' ? ' · ' . $phone : '') . ' sent an inquiry.',
+                '',
+                'Listing: ' . $listing['title'],
+                '',
+                $message,
+            ]));
+        }
+
         audit('inquiry.created', 'listing', (int) $listing['id'], ['from' => (int) $user['id']]);
 
         flash('success', 'Your inquiry was sent to the seller.');

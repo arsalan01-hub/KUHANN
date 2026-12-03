@@ -78,8 +78,12 @@ The repository ships a Docker setup used by the Base44 sandbox
 (`docker-compose.base44.yml` in the environment configuration repository) with:
 
 - `db` — MySQL 8 with a named volume;
-- `setup` — one-shot migration + seed runner (`php bin/migrate.php && php bin/seed.php`);
-- `web` — Apache + PHP 8.3 serving `public/`, exposed on host port **3000**.
+- `migrate` — one-shot migration + reference seed runner
+  (`php bin/migrate.php && php bin/seed.php --reference-only`), so a restarted environment
+  never re-creates sample listings;
+- `app` — Apache + PHP 8.3 serving `public/`, exposed on host port **3000**;
+- `mailpit` — local SMTP relay that captures every outgoing email (web inbox on host port
+  **8025**, SMTP on `mailpit:1025`).
 
 On any LAMP/LEMP host the equivalent is: point the document root at `public/`, enable
 `mod_rewrite` (or the equivalent `try_files` fallback to `index.php`), create a MySQL
@@ -96,6 +100,10 @@ APP_URL=https://your-domain.example   # optional, used for canonical/OG URLs
 
 Then run `php bin/migrate.php && php bin/seed.php` once. Uploaded images are written to
 `public/uploads` (must be writable by the web server).
+
+Outgoing email uses SMTP and is configured with `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` and
+`MAIL_FROM_NAME` (optional `MAIL_USERNAME` / `MAIL_PASSWORD` for an authenticated relay).
+The defaults point at a local relay on `mailpit:1025`.
 
 ### Development accounts (sample data)
 
@@ -125,6 +133,7 @@ app/
   config.php           environment-driven configuration
   Database.php         PDO connection
   Auth.php             authentication, lockout, permissions
+  Mailer.php           SMTP client for transactional email
   ListingRepository.php prepared search queries (public catalogue only)
   Uploader.php         validated image uploads
   Router.php           tiny regex router
@@ -133,7 +142,7 @@ app/
   views/               layouts, partials and page templates
 bin/
   migrate.php          applies database/migrations/*.sql
-  seed.php             reference data + sample listings (idempotent)
+  seed.php             reference data + sample listings (idempotent; --reference-only skips samples)
   unseed.php           removes sample listings
 database/migrations/   MySQL schema
 public/
@@ -145,7 +154,8 @@ tests/
   Support/             HTTP client, test server, base test case
   Integration/         end-to-end listing lifecycle tests
   fixtures/            sample image used by the upload test
-composer.json          dev tooling (PHPUnit)
+composer.json          dev tooling (PHPUnit, PHP_CodeSniffer)
+phpcs.xml.dist         PSR-12 ruleset used by CI
 ```
 
 ---
@@ -173,6 +183,17 @@ existing `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD` variables. Each test
 creates its own seller/admin accounts and listing, and removes them — including
 uploaded files — when it finishes.
 
+### Coding standards
+
+`phpcs.xml.dist` applies PSR-12 to the application code (`app/`, `bin/`, `tests/` and
+`public/index.php`); view templates are excluded because they mix HTML with inline PHP.
+CI runs `vendor/bin/phpcs --warning-severity=0` after the test suite:
+
+```bash
+vendor/bin/phpcs --warning-severity=0
+vendor/bin/phpcbf --warning-severity=0   # auto-fix what can be fixed
+```
+
 ---
 
 ## Current environment
@@ -198,35 +219,45 @@ sandbox, not as a production deployment:
 
 ## Known limitations
 
-### Email delivery is not configured
+### Email only reaches the local relay
 
-- **No mail transport exists in this environment.** There are no `mail()` calls, no SMTP
-  settings and no mail provider integration anywhere in the codebase, so no message leaves
-  the application.
-- All notifications — moderation decisions, inquiries, messages and account events — are
-  **internal only**. They are stored and shown in the notification centre and on the relevant
-  dashboard page; nothing is delivered to an email inbox.
-- The password-reset flow still works: requesting a reset creates a one-time token (stored
+- **There is no production mail provider.** The `Mailer` class delivers through the SMTP
+  relay configured by `MAIL_HOST` / `MAIL_PORT`; in the sandbox that is a local Mailpit
+  instance, so every message is captured inside the environment and never leaves it. Open
+  the captured inbox at host port **8025**.
+- Registration sends a welcome email and every inquiry sends the seller a notification
+  email, so both flows can be tested end to end against that local inbox.
+- Notifications remain the primary channel: moderation decisions, messages and account
+  events are stored in the notification centre; only registration and inquiries also send
+  email.
+- The password-reset email is **not** sent. The flow creates a valid one-time token (stored
   hashed, valid for one hour) and the confirmation message says a link *has been generated*,
-  never that it was sent. In preview mode the link is shown on the forgot-password page so the
-  flow can be completed; in any other environment it would need to be delivered by a transport
-  that does not exist yet.
-- Enabling email is a feature, not a configuration switch: a transport (SMTP credentials or an
-  API-based provider) must be added and wired into the reset and notification code.
+  never that it was sent. In preview mode the link is shown on the forgot-password page so
+  the flow can be completed; wiring the reset link into the mailer is still to do.
+- A production deployment must point `MAIL_*` at a real SMTP provider (or swap in an
+  API-based provider); none is configured here.
 
 ### Two-factor authentication is not implemented
 
 - **2FA is unavailable for every role**, including `superadmin`. There is no TOTP secret
-  column, no enrolment flow and no recovery codes in the schema.
+  column, no enrolment flow, no recovery codes and no email-based second factor in the
+  schema or the login flow.
 - Accounts are protected by strong password hashing (`password_hash` / `password_verify`),
   login-attempt lockout, session hardening (`HttpOnly`, `SameSite=Lax`, id regeneration on
   login) and server-side RBAC enforced by `require_permission()`.
 - Adding 2FA is a feature requiring schema, controller and view changes, not a setting.
 
+### Currency and pricing are manual
+
+- **No currency conversion.** Sellers enter the price in the currency they choose (EUR, USD,
+  GBP, ...). The amount is stored and displayed exactly as entered; there is no
+  exchange-rate source and no conversion anywhere in the application.
+- The price filter compares amounts in their own currency, so a range search across listings
+  priced in different currencies is not a like-for-like comparison.
+- Buyers comparing offers in different currencies must convert manually.
+
 ### Other
 
-- **No currency conversion.** Prices are stored and displayed in the seller's currency; the
-  price filter compares amounts in their own currency. No exchange-rate source is connected.
 - **No payment processing.** KUHANN is a marketplace; transactions happen between buyer and
   seller outside the platform.
 - Privacy policy and terms are placeholder texts and must be reviewed before production.

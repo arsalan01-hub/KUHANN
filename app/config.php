@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 return [
@@ -18,5 +19,13 @@ return [
         'upload_dir' => PUBLIC_PATH . '/uploads',
         'upload_url' => '/uploads',
         'secret' => env('SECRET_KEY', 'kuhhan-local-development-secret'),
+    ],
+    'mail' => [
+        'host' => env('MAIL_HOST', 'mailpit'),
+        'port' => (int) env('MAIL_PORT', '1025'),
+        'from' => env('MAIL_FROM', 'no-reply@kuhann.local'),
+        'from_name' => env('MAIL_FROM_NAME', 'KUHANN'),
+        'username' => env('MAIL_USERNAME', ''),
+        'password' => env('MAIL_PASSWORD', ''),
     ],
 ];

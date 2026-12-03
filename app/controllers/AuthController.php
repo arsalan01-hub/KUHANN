@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 final class AuthController
@@ -181,6 +182,15 @@ final class AuthController
         notify($userId, 'account', 'Welcome to KUHANN', $type === 'seller'
             ? 'Your seller account was created. Your company profile is pending verification.'
             : 'Your buyer account was created. Start saving vehicles and searches.', '/account');
+        mail_send(strtolower($email), 'Welcome to KUHANN', implode("\n", [
+            'Hello ' . $fullName . ',',
+            '',
+            $type === 'seller'
+                ? 'Your seller account was created. Your company profile is pending verification.'
+                : 'Your buyer account was created. Start saving vehicles and searches.',
+            '',
+            'Sign in at ' . (config('app.url') !== '' ? config('app.url') . '/login' : '/login'),
+        ]));
         audit('auth.register', 'user', $userId, ['role' => $type]);
 
         flash('success', 'Your account is ready.');

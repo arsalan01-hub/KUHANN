@@ -1,5 +1,4 @@
 <?php
-declare(strict_types=1);
 
 /**
  * PHPUnit bootstrap.
@@ -9,6 +8,8 @@ declare(strict_types=1);
  * settings) and registers the test autoloader. The test suite itself drives the
  * application over HTTP against this database.
  */
+
+declare(strict_types=1);
 
 $basePath = dirname(__DIR__);
 

@@ -1,15 +1,22 @@
 <?php
-declare(strict_types=1);
 
 /**
  * Development seed data. Creates reference data (countries, categories, brands,
  * models, permissions, settings) and a small set of clearly marked sample
  * listings. Sample listings are marked with is_sample = 1 and can be removed
  * with `php bin/unseed.php`.
+ *
+ * Pass `--reference-only` to seed reference data, settings and development
+ * accounts without creating any sample listings.
  */
+
+declare(strict_types=1);
+
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 $pdo = Database::pdo();
+
+$referenceOnly = in_array('--reference-only', $argv ?? [], true);
 
 if ((int) $pdo->query('SELECT COUNT(*) FROM countries')->fetchColumn() === 0) {
     $countries = [
@@ -237,7 +244,7 @@ if ((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() === 0) {
     echo "Seeded development accounts\n";
 }
 
-if ((int) $pdo->query('SELECT COUNT(*) FROM listings')->fetchColumn() === 0) {
+if (!$referenceOnly && (int) $pdo->query('SELECT COUNT(*) FROM listings')->fetchColumn() === 0) {
     $countryIds = [];
     foreach ($pdo->query('SELECT id, code FROM countries')->fetchAll() as $row) {
         $countryIds[$row['code']] = (int) $row['id'];
@@ -395,5 +402,3 @@ if ((int) $pdo->query('SELECT COUNT(*) FROM listings')->fetchColumn() === 0) {
 
     echo 'Seeded ' . $created . " sample listings (marked as sample data)\n";
 }
-
-
